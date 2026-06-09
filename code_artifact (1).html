@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>供應商智慧審核系統 - 行動查詢版</title>
+    <!-- Tailwind CSS 用於精美排版 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons 用於直觀圖示 -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js 用於視覺化雷達圖分析 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google 字型：Noto Sans TC (繁體中文優化) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* 隱藏滾動條但保持滾動 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* 列印樣式優化 */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background: white;
+                color: black;
+            }
+            .print-page-break {
+                page-break-after: always;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col pb-20 md:pb-6">
+
+    <!-- 頂部 Header -->
+    <header class="bg-gradient-to-r from-teal-600 to-indigo-700 text-white shadow-md sticky top-0 z-40 no-print">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i data-lucide="clipboard-check" class="w-6 h-6 text-teal-200"></i>
+                <h1 class="font-bold text-lg tracking-wide">供應商智慧審核系統</h1>
+            </div>
+            <span class="text-xs bg-white/20 px-2 py-1 rounded-full backdrop-blur-sm border border-white/10">FM-PUR-002-A0</span>
+        </div>
+        <!-- 填寫進度條 -->
+        <div class="w-full bg-black/10 h-1.5">
+            <div id="progressBar" class="bg-teal-400 h-1.5 transition-all duration-300 w-[14%]"></div>
+        </div>
+    </header>
+
+    <!-- 主體內容區 -->
+    <main class="flex-grow max-w-4xl w-full mx-auto px-4 py-4 md:py-6 overflow-x-hidden">
+        
+        <!-- 手機端分頁快捷鍵 (修正重疊：移除 sticky 黏性定位，改為獨立流動的精美卡片式盒) -->
+        <div class="flex space-x-1 overflow-x-auto pb-2.5 mb-5 no-scrollbar border-b border-slate-200 bg-white p-2 rounded-xl shadow-sm z-30 no-print">
+            <button onclick="switchStep(0)" class="step-tab flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-colors bg-teal-600 text-white" id="tab-0">
+                <span class="flex items-center gap-1.5"><i data-lucide="database" class="w-4 h-4"></i> 歷史與查詢</span>
+            </button>
+            <button onclick="switchStep(1)" class="step-tab flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-colors text-slate-600 hover:bg-slate-100" id="tab-1">
+                <span class="flex items-center gap-1.5"><i data-lucide="info" class="w-4 h-4"></i> 基本資料</span>
+            </button>
+            <button onclick="switchStep(2)" class="step-tab flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-colors text-slate-600 hover:bg-slate-100" id="tab-2">
+                <span class="flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4"></i> A. 品質 (35%)</span>
+            </button>
+            <button onclick="switchStep(3)" class="step-tab flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-colors text-slate-600 hover:bg-slate-100" id="tab-3">
+                <span class="flex items-center gap-1.5"><i data-lucide="truck" class="w-4 h-4"></i> B. 交期 (25%)</span>
+            </button>
+            <button onclick="switchStep(4)" class="step-tab flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-colors text-slate-600 hover:bg-slate-100" id="tab-4">
+                <span class="flex items-center gap-1.5"><i data-lucide="cpu" class="w-4 h-4"></i> C. 技術 (20%)</span>
+            </button>
+            <button onclick="switchStep(5)" class="step-tab flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-colors text-slate-600 hover:bg-slate-100" id="tab-5">
+                <span class="flex items-center gap-1.5"><i data-lucide="leaf" class="w-4 h-4"></i> D. 環保 (20%)</span>
+            </button>
+            <button onclick="switchStep(6)" class="step-tab flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-colors text-slate-600 hover:bg-slate-100" id="tab-6">
+                <span class="flex items-center gap-1.5"><i data-lucide="award" class="w-4 h-4"></i> 評估總結</span>
+            </button>
+        </div>
+
+        <!-- Step 0: 歷史與查詢面板 -->
+        <div id="step-content-0" class="step-panel space-y-4">
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-4 mb-4 gap-3">
+                    <div class="flex items-center space-x-2">
+                        <span class="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg"><i data-lucide="search" class="w-5 h-5"></i></span>
+                        <h2 class="text-lg font-bold text-slate-800">歷史評核紀錄與查詢</h2>
+                    </div>
+                    <button onclick="createNewAudit()" class="px-4 py-2 bg-gradient-to-r from-teal-600 to-teal-500 hover:from-teal-700 hover:to-teal-600 text-white rounded-xl text-sm font-bold shadow-sm transition-all flex items-center justify-center gap-1.5 self-start">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i> 新增全新評核
+                    </button>
+                </div>
+
+                <!-- 搜尋與篩選區域 -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">關鍵字搜尋 (廠商/稽核員)</label>
+                        <div class="relative">
+                            <input type="text" id="searchQuery" oninput="filterHistoryRecords()" placeholder="輸入關鍵字..." class="w-full pl-8 pr-3 py-2 rounded-lg border border-slate-200 outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 text-xs transition-all">
+                            <i data-lucide="search" class="w-3.5 h-3.5 absolute left-2.5 top-3 text-slate-400"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">評鑑結果等級</label>
+                        <select id="filterGrade" onchange="filterHistoryRecords()" class="w-full px-3 py-2 rounded-lg border border-slate-200 outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 text-xs transition-all bg-white">
+                            <option value="">全部等級</option>
+                            <option value="A 級">A 級 (90分以上)</option>
+                            <option value="B 級">B 級 (80-89分)</option>
+                            <option value="C 級">C 級 (70-79分)</option>
+                            <option value="D 級">D 級 (70分以下)</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1">起始日期</label>
+                            <input type="date" id="filterStartDate" onchange="filterHistoryRecords()" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-teal-500/20 transition-all bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1">截止日期</label>
+                            <input type="date" id="filterEndDate" onchange="filterHistoryRecords()" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-teal-500/20 transition-all bg-white">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 歷史清單容器 -->
+                <div class="space-y-3">
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">已儲存的審核報告清單</h3>
+                    <div id="historyListContainer" class="space-y-3 max-h-[380px] overflow-y-auto pr-1 no-scrollbar">
+                        <!-- 由 JS 動態注入 -->
+                        <div class="text-center py-8 text-slate-400 text-sm">
+                            <i data-lucide="folder-open" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>
+                            目前無歷史紀錄，請至「基本資料」填寫並在「總結」點擊儲存。
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 1: 供應商基本資料 -->
+        <div id="step-content-1" class="step-panel hidden space-y-4">
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+                <div class="flex items-center space-x-2 border-b border-slate-100 pb-3 mb-4">
+                    <span class="p-1.5 bg-teal-50 text-teal-600 rounded-lg"><i data-lucide="file-text" class="w-5 h-5"></i></span>
+                    <h2 class="text-lg font-bold text-slate-800">一、 供應商基本資料</h2>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">供應商名稱 <span class="text-rose-500">*</span></label>
+                        <input type="text" id="supplierName" oninput="saveCurrentDraft()" placeholder="請輸入公司全稱" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none transition-all text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">統一編號</label>
+                        <input type="text" id="vatNumber" oninput="saveCurrentDraft()" placeholder="8位數統一編號" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none transition-all text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">主要聯絡人 <span class="text-rose-500">*</span></label>
+                        <input type="text" id="contactPerson" oninput="saveCurrentDraft()" placeholder="聯絡窗口姓名" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none transition-all text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">聯絡人職稱</label>
+                        <input type="text" id="contactTitle" oninput="saveCurrentDraft()" placeholder="例如：採購經理、品管課長" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none transition-all text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">聯絡電話</label>
+                        <input type="tel" id="contactPhone" oninput="saveCurrentDraft()" placeholder="聯絡電話或分機" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none transition-all text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">電子信箱</label>
+                        <input type="email" id="contactEmail" oninput="saveCurrentDraft()" placeholder="example@company.com" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none transition-all text-sm">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-bold text-slate-500 mb-1">公司地址</label>
+                        <input type="text" id="companyAddress" oninput="saveCurrentDraft()" placeholder="請輸入公司地址" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none transition-all text-sm">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-bold text-slate-500 mb-1">工廠地址</label>
+                        <input type="text" id="factoryAddress" oninput="saveCurrentDraft()" placeholder="若同公司地址可免填" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none transition-all text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">主要產品/服務</label>
+                        <input type="text" id="mainProducts" oninput="saveCurrentDraft()" placeholder="研發或製造之主力產品" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none transition-all text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">資本額 (萬元)</label>
+                        <input type="number" id="capital" oninput="saveCurrentDraft()" placeholder="例如：500" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none transition-all text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">審核日期</label>
+                        <input type="date" id="auditDate" oninput="saveCurrentDraft()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none transition-all text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">審核小組人員 <span class="text-rose-500">*</span></label>
+                        <input type="text" id="auditors" oninput="saveCurrentDraft()" placeholder="稽核組長/稽核員姓名" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none transition-all text-sm">
+                    </div>
+                </div>
+
+                <!-- 認證核取方塊 -->
+                <div class="mt-6 pt-4 border-t border-slate-100">
+                    <label class="block text-xs font-bold text-slate-500 mb-2">體系認證狀況 (可多選)</label>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-2">
+                        <label class="flex items-center space-x-2 p-2 rounded-lg border border-slate-150 hover:bg-slate-50 cursor-pointer transition-colors">
+                            <input type="checkbox" id="cert-iso9001" onchange="saveCurrentDraft()" class="w-4.5 h-4.5 text-teal-600 rounded focus:ring-teal-500/20 border-slate-300">
+                            <span class="text-sm">ISO 9001</span>
+                        </label>
+                        <label class="flex items-center space-x-2 p-2 rounded-lg border border-slate-150 hover:bg-slate-50 cursor-pointer transition-colors">
+                            <input type="checkbox" id="cert-iso14001" onchange="saveCurrentDraft()" class="w-4.5 h-4.5 text-teal-600 rounded focus:ring-teal-500/20 border-slate-300">
+                            <span class="text-sm">ISO 14001</span>
+                        </label>
+                        <label class="flex items-center space-x-2 p-2 rounded-lg border border-slate-150 hover:bg-slate-50 cursor-pointer transition-colors">
+                            <input type="checkbox" id="cert-iatf16949" onchange="saveCurrentDraft()" class="w-4.5 h-4.5 text-teal-600 rounded focus:ring-teal-500/20 border-slate-300">
+                            <span class="text-sm">IATF 16949</span>
+                        </label>
+                        <label class="flex items-center space-x-2 p-2 rounded-lg border border-slate-150 hover:bg-slate-50 cursor-pointer transition-colors">
+                            <input type="checkbox" id="cert-iso45001" onchange="saveCurrentDraft()" class="w-4.5 h-4.5 text-teal-600 rounded focus:ring-teal-500/20 border-slate-300">
+                            <span class="text-sm">ISO 45001</span>
+                        </label>
+                        <label class="flex items-center space-x-2 p-2 rounded-lg border border-slate-150 hover:bg-slate-50 cursor-pointer transition-colors col-span-2 md:col-span-2">
+                            <input type="checkbox" id="cert-other" onchange="toggleCertOtherText()" class="w-4.5 h-4.5 text-teal-600 rounded focus:ring-teal-500/20 border-slate-300">
+                            <span class="text-sm flex-shrink-0">其他：</span>
+                            <input type="text" id="cert-other-text" oninput="saveCurrentDraft()" placeholder="請說明..." disabled class="w-full px-2 py-1 rounded border border-slate-200 outline-none text-xs bg-slate-50">
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 2-5: 評鑑細項。這部分會利用 JavaScript 在 init 時快速渲染，這裡放置容器 -->
+        <div id="step-content-2" class="step-panel hidden space-y-4"></div>
+        <div id="step-content-3" class="step-panel hidden space-y-4"></div>
+        <div id="step-content-4" class="step-panel hidden space-y-4"></div>
+        <div id="step-content-5" class="step-panel hidden space-y-4"></div>
+
+        <!-- Step 6: 總評與等級判定 -->
+        <div id="step-content-6" class="step-panel hidden space-y-4">
+            <!-- 數據大盤與圖表 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-800 mb-3 flex items-center gap-1.5">
+                            <i data-lucide="calculator" class="w-5 h-5 text-indigo-500"></i> 得分綜合統計
+                        </h3>
+                        <div class="space-y-2.5">
+                            <div class="flex justify-between items-center text-sm">
+                                <span class="text-slate-500">A. 品質保證能力 (配分25)</span>
+                                <span class="font-bold text-slate-800" id="stat-A">0.0 / 25</span>
+                            </div>
+                            <div class="flex justify-between items-center text-sm">
+                                <span class="text-slate-500">B. 交期與服務能力 (配分20)</span>
+                                <span class="font-bold text-slate-800" id="stat-B">0.0 / 20</span>
+                            </div>
+                            <div class="flex justify-between items-center text-sm">
+                                <span class="text-slate-500">C. 技術與製程能力 (配分20)</span>
+                                <span class="font-bold text-slate-800" id="stat-C">0.0 / 20</span>
+                            </div>
+                            <div class="flex justify-between items-center text-sm">
+                                <span class="text-slate-500">D. 環安衛與社會責任 (配分15)</span>
+                                <span class="font-bold text-slate-800" id="stat-D">0.0 / 15</span>
+                            </div>
+                            <!-- 加分項 -->
+                            <div class="pt-2 border-t border-dashed border-slate-100">
+                                <label class="block text-xs font-bold text-slate-500 mb-1">特別加分項 (最大10分)</label>
+                                <div class="flex items-center space-x-3">
+                                    <input type="range" id="bonusScore" min="0" max="10" value="0" oninput="updateBonusValue(this.value)" class="w-full h-2 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-teal-600">
+                                    <span id="bonusValue" class="text-sm font-bold text-teal-600 w-12 text-right">0 分</span>
+                                </div>
+                                <span class="text-[10px] text-slate-400">說明：取得特殊環境綠色標章、專利或國家級獎項。</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 總分展示 -->
+                    <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
+                        <div>
+                            <div class="text-xs text-slate-400">評鑑總分</div>
+                            <div class="text-4xl font-extrabold text-indigo-600 flex items-baseline">
+                                <span id="totalScore">0</span>
+                                <span class="text-sm font-normal text-slate-400 ml-1">/ 100</span>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-xs text-slate-400">等級判定</div>
+                            <div id="gradeBadge" class="mt-1 px-4 py-1.5 rounded-full text-base font-bold text-white shadow-sm inline-block">--</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 雷達圖可視化 -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex flex-col justify-center items-center">
+                    <h3 class="text-xs font-bold text-slate-400 self-start mb-2">雷達圖分析 (按配分比例)</h3>
+                    <div class="w-full max-w-[240px] h-[240px]">
+                        <canvas id="scoreChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 結論與核決意見 -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 space-y-4">
+                <div class="flex items-center space-x-2 border-b border-slate-100 pb-3">
+                    <span class="p-1.5 bg-rose-50 text-rose-600 rounded-lg"><i data-lucide="shield-alert" class="w-5 h-5"></i></span>
+                    <h2 class="text-lg font-bold text-slate-800">四、 審核結論與缺失追蹤 (CAR)</h2>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-2">審核結論</label>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-2" id="conclusionContainer">
+                        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-400 flex items-center justify-center text-sm font-medium">
+                            由總分自動判定等級中...
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="block text-xs font-bold text-slate-500">主要缺失與改善要求 (CAR)</label>
+                        <button onclick="autoDiagnoseCAR()" class="text-xs text-teal-600 hover:text-teal-700 font-medium flex items-center gap-1">
+                            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> 智慧代入低分項
+                        </button>
+                    </div>
+                    <textarea id="carItems" rows="4" oninput="saveCurrentDraft()" placeholder="1. 請輸入品管、產能等主要缺失
+2. 填寫不合格項目的要求改正時間" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none transition-all text-sm"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-slate-100">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">稽核簽章 (組長 / 稽核員)</label>
+                        <input type="text" id="signAuditors" oninput="saveCurrentDraft()" placeholder="請簽名..." class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none transition-all text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">權責主管核決 (採購主管 / 品質主管)</label>
+                        <input type="text" id="signManagers" oninput="saveCurrentDraft()" placeholder="請簽名..." class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none transition-all text-sm">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 數據操作底板 (儲存/導出/複製/重置) -->
+            <div class="flex flex-col sm:flex-row gap-3 mt-4 no-print">
+                <button onclick="saveActiveRecordToDatabase()" class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-teal-600 to-indigo-600 hover:from-teal-700 hover:to-indigo-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition-all active:scale-95">
+                    <i data-lucide="save" class="w-4.5 h-4.5"></i> 💾 儲存並同步至歷史紀錄
+                </button>
+                <button onclick="exportActiveToXLS()" class="flex-1 py-3 px-4 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95 border border-indigo-200">
+                    <i data-lucide="file-spreadsheet" class="w-4.5 h-4.5"></i> 匯出 供應商審核表.xls
+                </button>
+                <button onclick="openResetModal()" class="py-3 px-4 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 font-medium text-sm flex items-center justify-center gap-2 transition-all">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i> 重置目前填寫
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- 手機端底部固定導航欄 -->
+    <footer class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 py-2.5 px-4 flex justify-between items-center z-40 md:hidden no-print">
+        <button id="prevBtn" onclick="navigateStep(-1)" class="px-4 py-2 text-sm font-medium text-slate-500 hover:text-slate-800 disabled:opacity-30 disabled:pointer-events-none flex items-center gap-1">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i> 上一步
+        </button>
+        <span class="text-xs text-slate-400" id="mobilePageIndicator">歷史與查詢 (1/7)</span>
+        <button id="nextBtn" onclick="navigateStep(1)" class="px-5 py-2 rounded-xl bg-teal-600 text-white text-sm font-medium hover:bg-teal-700 flex items-center gap-1">
+            下一步 <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+    </footer>
+
+    <!-- 自訂刪除與重置確認彈出視窗 (Modal) - 取代 Alert 與 Confirm 避免 Iframe 安全報錯 -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-300">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl transform scale-95 transition-all duration-300" id="modalCard">
+            <div class="flex items-center space-x-3 mb-3 text-amber-600">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                <h3 class="text-lg font-bold" id="modalTitle">確認操作</h3>
+            </div>
+            <p class="text-sm text-slate-500 mb-6" id="modalDescription">您確定要執行此操作嗎？此動作將無法還原。</p>
+            <div class="flex space-x-3 justify-end">
+                <button onclick="closeConfirmModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-medium hover:bg-slate-50">
+                    取消
+                </button>
+                <button id="modalConfirmBtn" class="px-5 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-bold hover:bg-rose-700 shadow-sm shadow-rose-600/10">
+                    確定執行
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 訊息提示元件 (Toast) -->
+    <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 transform bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center space-x-2 text-sm opacity-0 pointer-events-none transition-all duration-300 z-50">
+        <span id="toastIcon"></span>
+        <span id="toastMessage"></span>
+    </div>
+
+    <script>
+        /* 1. 完整表單結構定義 */
+        const auditFormDefinition = {
+            A: {
+                title: "品質保證能力",
+                weight: 0.35,
+                maxPartScore: 25,
+                items: [
+                    { id: "A1", text: "品質管理體系", focus: "是否通過 ISO 9001 等第三方認證？證書是否在有效期內？" },
+                    { id: "A2", text: "進料檢驗 (IQC)", focus: "有無明確的進料檢驗規範？檢驗儀器是否定期校正？" },
+                    { id: "A3", text: "製程品質管制 (IPQC)", focus: "製程中是否有首檢、巡檢機制？異常品是否有效隔離與標示？" },
+                    { id: "A4", text: "成品與出貨檢驗 (FQC/OQC)", focus: "出貨前是否有完整的檢驗報告 (COA)？包裝保護是否足夠？" },
+                    { id: "A5", text: "客訴與不合格品處理", focus: "是否有明確的客訴處理流程與 8D 改善報告執行能力？" }
+                ]
+            },
+            B: {
+                title: "交貨與服務能力",
+                weight: 0.25,
+                maxPartScore: 20,
+                items: [
+                    { id: "B1", text: "交期達成率", focus: "過去交貨準時度是否良好？是否有緊急訂單配合能力？" },
+                    { id: "B2", text: "產能與倉儲管理", focus: "產能是否充足？倉庫儲存環境（溫濕度、先進先出）是否妥善？" },
+                    { id: "B3", text: "售後服務與技術支援", focus: "窗口回覆效率是否及時？能否主動協助解決技術或異常問題？" },
+                    { id: "B4", text: "包裝與物流運輸", focus: "運輸工具與物流商管理是否妥當？包裝標籤是否清晰易讀？" }
+                ]
+            },
+            C: {
+                title: "技術與研發製程能力",
+                weight: 0.20,
+                maxPartScore: 20,
+                items: [
+                    { id: "C1", text: "生產設備與維護", focus: "生產設備是否先進？是否有定期的保養維護計劃與記錄？" },
+                    { id: "C2", text: "工程研發與技術能力", focus: "是否具備圖面解析、新產品協同開發或設計變更管理能力？" },
+                    { id: "C3", text: "製程標準書 (SOP)", focus: "現場作業員是否有明確的 SOP 可遵循？操作是否熟練？" },
+                    { id: "C4", text: "模治具與治工具管理", focus: "模具、治具是否有定位儲存與維護履歷？" }
+                ]
+            },
+            D: {
+                title: "綠色環保、安全與社會責任",
+                weight: 0.20,
+                maxPartScore: 15,
+                items: [
+                    { id: "D1", text: "環保與衝突礦產", focus: "產品是否符合 RoHS/REACH 規範？是否承諾不使用衝突礦產？" },
+                    { id: "D2", text: "職業安全衛生 (OSH)", focus: "廠區安全防護措施是否足夠？是否有消防與工安定期申報？" },
+                    { id: "D3", text: "誠信廉潔承諾", focus: "供應商是否願意簽署誠信廉潔與保密合約 (NDA)？" }
+                ]
+            }
+        };
+
+        /* 儲存狀態變數 */
+        let currentStep = 0;
+        let formScores = {}; // 格式: { A1: { score: 5, remark: "" } }
+        let chartInstance = null;
+        
+        // 資料庫識別碼
+        let activeRecordId = null; // 當前正在編輯的歷史紀錄 ID (若為新專案則為 null)
+
+        window.onload = function() {
+            // 初始化評鑑子項目介面
+            renderEvaluationSections();
+            // 嘗試載入草稿或初始化
+            loadCurrentDraft();
+            // 初始化歷史紀錄
+            refreshHistoryRecordsList();
+            // 重新初始化圖示
+            lucide.createIcons();
+            // 監聽鍵盤與手勢
+            setupTouchGestures();
+            // 初始化雷達圖
+            initScoreChart();
+            // 更新進度與UI
+            updateStepView();
+        }
+
+        /* 2. 動態生成四大核心維度評鑑表 (為手機大按鈕設計) */
+        function renderEvaluationSections() {
+            const steps = ["A", "B", "C", "D"];
+            steps.forEach((stepKey, idx) => {
+                const section = auditFormDefinition[stepKey];
+                const containerId = `step-content-${idx + 2}`; // 歷史紀錄為0，基本資料為1，四大評鑑為2-5
+                const container = document.getElementById(containerId);
+                
+                let html = `
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                            <div class="flex items-center space-x-2">
+                                <span class="p-1.5 bg-teal-50 text-teal-600 rounded-lg">
+                                    <i data-lucide="${getIconName(stepKey)}" class="w-5 h-5"></i>
+                                </span>
+                                <h2 class="text-lg font-bold text-slate-800">【 ${stepKey}. ${section.title} 】</h2>
+                            </div>
+                            <span class="text-xs text-slate-400 font-bold">權重 ${Math.round(section.weight*100)}% | 配分 ${section.maxPartScore}分</span>
+                        </div>
+                `;
+
+                section.items.forEach(item => {
+                    html += `
+                        <div class="py-4 border-b border-slate-100 last:border-0 space-y-3">
+                            <div class="flex flex-col md:flex-row md:justify-between md:items-start gap-1">
+                                <div class="max-w-md">
+                                    <h4 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                                        <span class="inline-flex items-center justify-center w-5 h-5 bg-teal-50 text-teal-600 text-xs font-bold rounded-full">${item.id}</span>
+                                        ${item.text}
+                                    </h4>
+                                    <p class="text-xs text-slate-400 mt-1 pl-6">${item.focus}</p>
+                                </div>
+                                <div class="flex flex-col items-end flex-shrink-0 mt-2 md:mt-0">
+                                    <!-- 手機大評分點擊按鈕 -->
+                                    <div class="flex space-x-1" id="score-group-${item.id}">
+                                        ${[1, 2, 3, 4, 5].map(v => `
+                                            <button onclick="setScore('${item.id}', ${v})" id="btn-${item.id}-${v}" class="w-9 h-9 rounded-lg border border-slate-200 text-slate-500 font-bold text-sm hover:border-teal-500 hover:bg-teal-50/50 transition-colors active:scale-90">
+                                                ${v}
+                                            </button>
+                                        `).join('')}
+                                    </div>
+                                    <span class="text-[10px] text-slate-400 mt-1 mr-1" id="score-desc-${item.id}">尚未評估</span>
+                                </div>
+                            </div>
+                            <!-- 備註輸入區 -->
+                            <div class="pl-6">
+                                <input type="text" id="remark-${item.id}" oninput="saveRemark('${item.id}', this.value)" placeholder="補充足證資料或缺失說明..." class="w-full bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-150 outline-none text-xs focus:bg-white focus:ring-1 focus:ring-teal-500/20 transition-all">
+                            </div>
+                        </div>
+                    `;
+                });
+
+                // 分部小計預覽
+                html += `
+                        <div class="mt-4 pt-4 border-t border-dashed border-slate-100 flex justify-between items-center bg-slate-50/50 p-3 rounded-xl">
+                            <span class="text-xs font-bold text-slate-500">實得分數 (配分 ${section.maxPartScore}分)</span>
+                            <span class="text-base font-bold text-indigo-600" id="subtotal-${stepKey}">0.0 / ${section.maxPartScore} 分</span>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML = html;
+            });
+        }
+
+        /* 輔助：根據分類鍵獲取對應的圖示 */
+        function getIconName(key) {
+            switch(key) {
+                case 'A': return 'shield-check';
+                case 'B': return 'truck';
+                case 'C': return 'cpu';
+                case 'D': return 'leaf';
+                default: return 'help-circle';
+            }
+        }
+
+        /* 評分按下事件 */
+        function setScore(itemId, score) {
+            if (!formScores[itemId]) {
+                formScores[itemId] = { score: 0, remark: "" };
+            }
+            formScores[itemId].score = score;
+            
+            // 更新 UI 狀態
+            const btns = document.querySelectorAll(`[id^="btn-${itemId}-"]`);
+            btns.forEach(btn => {
+                btn.classList.remove('bg-teal-600', 'text-white', 'border-teal-600');
+                btn.classList.add('border-slate-200', 'text-slate-500');
+            });
+            
+            const activeBtn = document.getElementById(`btn-${itemId}-${score}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('border-slate-200', 'text-slate-500');
+                activeBtn.classList.add('bg-teal-600', 'text-white', 'border-teal-600');
+            }
+
+            // 更新文字說明
+            const descEl = document.getElementById(`score-desc-${itemId}`);
+            if (descEl) {
+                const descMap = { 5: "優秀 (5分)", 4: "良好 (4分)", 3: "尚可 (3分)", 2: "待加強 (2分)", 1: "極差 (1分)" };
+                descEl.innerText = descMap[score];
+                descEl.className = "text-[10px] font-bold mt-1 mr-1 " + 
+                    (score >= 4 ? "text-emerald-600" : score === 3 ? "text-amber-500" : "text-rose-500");
+            }
+
+            saveCurrentDraft();
+            calculateAllScores();
+        }
+
+        /* 儲存備註文字 */
+        function saveRemark(itemId, value) {
+            if (!formScores[itemId]) {
+                formScores[itemId] = { score: 0, remark: "" };
+            }
+            formScores[itemId].remark = value;
+            saveCurrentDraft();
+        }
+
+        /* 體系認證中「其他」輸入欄位的控制 */
+        function toggleCertOtherText() {
+            const cb = document.getElementById('cert-other');
+            const txt = document.getElementById('cert-other-text');
+            if (cb.checked) {
+                txt.disabled = false;
+                txt.classList.remove('bg-slate-50');
+                txt.classList.add('bg-white');
+            } else {
+                txt.disabled = true;
+                txt.value = "";
+                txt.classList.remove('bg-white');
+                txt.classList.add('bg-slate-50');
+            }
+            saveCurrentDraft();
+        }
+
+        /* 計算與統計所有分數 */
+        function calculateAllScores() {
+            let partA = 0, partB = 0, partC = 0, partD = 0;
+            let sumA = 0, countA = 0;
+            let sumB = 0, countB = 0;
+            let sumC = 0, countC = 0;
+            let sumD = 0, countD = 0;
+
+            // 品質維度計算
+            auditFormDefinition.A.items.forEach(item => {
+                const score = formScores[item.id]?.score || 0;
+                if (score > 0) { sumA += score; countA++; }
+            });
+            partA = countA > 0 ? (sumA / countA) * 5 : 0;
+            document.getElementById('subtotal-A').innerText = `${partA.toFixed(1)} / 25 分`;
+
+            // 交期與服務計算
+            auditFormDefinition.B.items.forEach(item => {
+                const score = formScores[item.id]?.score || 0;
+                if (score > 0) { sumB += score; countB++; }
+            });
+            partB = countB > 0 ? (sumB / countB) * 4 : 0;
+            document.getElementById('subtotal-B').innerText = `${partB.toFixed(1)} / 20 分`;
+
+            // 技術與研發計算
+            auditFormDefinition.C.items.forEach(item => {
+                const score = formScores[item.id]?.score || 0;
+                if (score > 0) { sumC += score; countC++; }
+            });
+            partC = countC > 0 ? (sumC / countC) * 4 : 0;
+            document.getElementById('subtotal-C').innerText = `${partC.toFixed(1)} / 20 分`;
+
+            // 安全綠色環保計算
+            auditFormDefinition.D.items.forEach(item => {
+                const score = formScores[item.id]?.score || 0;
+                if (score > 0) { sumD += score; countD++; }
+            });
+            partD = countD > 0 ? (sumD / countD) * 3 : 0;
+            document.getElementById('subtotal-D').innerText = `${partD.toFixed(1)} / 15 分`;
+
+            // 總評頁面的數據同步
+            document.getElementById('stat-A').innerText = `${partA.toFixed(1)} / 25`;
+            document.getElementById('stat-B').innerText = `${partB.toFixed(1)} / 20`;
+            document.getElementById('stat-C').innerText = `${partC.toFixed(1)} / 20`;
+            document.getElementById('stat-D').innerText = `${partD.toFixed(1)} / 15`;
+
+            // 總分 = A + B + C + D + 特別加分
+            const bonus = parseFloat(document.getElementById('bonusScore').value) || 0;
+            const total = partA + partB + partC + partD + bonus;
+            const roundedTotal = Math.round(total * 10) / 10;
+            document.getElementById('totalScore').innerText = roundedTotal;
+
+            // 等級判定與結論渲染
+            let grade = "--";
+            let colorClass = "";
+            let conclusionHTML = "";
+            
+            if (roundedTotal >= 90) {
+                grade = "A 級";
+                colorClass = "bg-emerald-500";
+                conclusionHTML = `
+                    <div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 flex items-center space-x-2 text-sm font-semibold md:col-span-3">
+                        <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0"></i>
+                        <span>判定結果：【 A 級 】 予以列入合格供應商（優先合作對象，免常規稽核）</span>
+                    </div>
+                `;
+            } else if (roundedTotal >= 80) {
+                grade = "B 級";
+                colorClass = "bg-blue-500";
+                conclusionHTML = `
+                    <div class="p-3 rounded-xl border border-blue-200 bg-blue-50 text-blue-800 flex items-center space-x-2 text-sm font-semibold md:col-span-3">
+                        <i data-lucide="check-circle-2" class="w-5 h-5 flex-shrink-0"></i>
+                        <span>判定結果：【 B 級 】 合格 ─ 可列入合格供應商名單（AVL），定期觀察。</span>
+                    </div>
+                `;
+            } else if (roundedTotal >= 70) {
+                grade = "C 級";
+                colorClass = "bg-amber-500";
+                conclusionHTML = `
+                    <div class="p-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 flex items-center space-x-2 text-sm font-semibold md:col-span-3">
+                        <i data-lucide="help-circle" class="w-5 h-5 flex-shrink-0"></i>
+                        <span>判定結果：【 C 級 】 輔導合格 ─ 限期改善缺失項目，複查合格後方可採購。</span>
+                    </div>
+                `;
+            } else {
+                grade = "D 級";
+                colorClass = "bg-rose-500";
+                conclusionHTML = `
+                    <div class="p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 flex items-center space-x-2 text-sm font-semibold md:col-span-3">
+                        <i data-lucide="alert-triangle" class="w-5 h-5 flex-shrink-0"></i>
+                        <span>判定結果：【 D 級 】 不合格 ─ 淘汰或暫不考慮合作。</span>
+                    </div>
+                `;
+            }
+
+            const badge = document.getElementById('gradeBadge');
+            badge.innerText = grade;
+            badge.className = `mt-1 px-4 py-1.5 rounded-full text-base font-bold text-white shadow-sm inline-block ${colorClass}`;
+
+            document.getElementById('conclusionContainer').innerHTML = conclusionHTML;
+            lucide.createIcons();
+
+            // 更新雷達圖
+            if (chartInstance) {
+                chartInstance.data.datasets[0].data = [partA, partB, partC, partD, bonus];
+                chartInstance.update();
+            }
+        }
+
+        /* 特別加分滑塊 */
+        function updateBonusValue(val) {
+            document.getElementById('bonusValue').innerText = `${val} 分`;
+            saveCurrentDraft();
+            calculateAllScores();
+        }
+
+        /* 智慧低分自動診斷 CAR 引擎 */
+        function autoDiagnoseCAR() {
+            let lowScores = [];
+            const steps = ["A", "B", "C", "D"];
+            
+            steps.forEach(stepKey => {
+                const section = auditFormDefinition[stepKey];
+                section.items.forEach(item => {
+                    const score = formScores[item.id]?.score || 0;
+                    if (score > 0 && score <= 3) {
+                        lowScores.push(`【${item.id} ${item.text}】 實得 ${score} 分。建議改善方向：${item.focus}`);
+                    }
+                });
+            });
+
+            if (lowScores.length === 0) {
+                showToast("🎉 各評估指標表現優異 (皆為 4-5 分)，無低分改善需求！", "check", "text-emerald-500");
+                return;
+            }
+
+            const carTextArea = document.getElementById('carItems');
+            let text = "💡 系統智慧診斷不合格與需改善項目：\n";
+            lowScores.forEach((item, index) => {
+                text += `${index + 1}. ${item}\n`;
+            });
+            text += "\n【請於 1 個月內改善缺失並回報複查】";
+            carTextArea.value = text;
+            saveCurrentDraft();
+            showToast("✨ 成功帶入低分缺陷細節！", "wand-2", "text-teal-400");
+        }
+
+        /* 雷達圖宣告 */
+        function initScoreChart() {
+            const ctx = document.getElementById('scoreChart').getContext('2d');
+            chartInstance = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['A. 品質 (25)', 'B. 交期 (20)', 'C. 技術 (20)', 'D. 環安 (15)', '特別加分 (10)'],
+                    datasets: [{
+                        label: '本次評鑑得分',
+                        data: [0, 0, 0, 0, 0],
+                        backgroundColor: 'rgba(20, 184, 166, 0.2)',
+                        borderColor: 'rgb(20, 184, 166)',
+                        pointBackgroundColor: 'rgb(79, 70, 229)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgb(79, 70, 229)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        r: {
+                            angleLines: { display: true },
+                            suggestedMin: 0,
+                            suggestedMax: 25
+                        }
+                    }
+                }
+            });
+        }
+
+        /* 3. 分頁與快捷欄管理 */
+        function switchStep(stepIdx) {
+            currentStep = stepIdx;
+            updateStepView();
+        }
+
+        function navigateStep(direction) {
+            const next = currentStep + direction;
+            if (next >= 0 && next <= 6) {
+                currentStep = next;
+                updateStepView();
+            }
+        }
+
+        function updateStepView() {
+            // 切換視窗顯示
+            document.querySelectorAll('.step-panel').forEach((el, idx) => {
+                if (idx === currentStep) {
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+
+            // 更新導航選單按鈕樣式 (修正選取的外框與重疊)
+            document.querySelectorAll('.step-tab').forEach((el, idx) => {
+                if (idx === currentStep) {
+                    el.className = "step-tab flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-colors bg-teal-600 text-white shadow-sm ring-2 ring-teal-600/30";
+                } else {
+                    el.className = "step-tab flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-colors text-slate-600 hover:bg-slate-100";
+                }
+            });
+
+            // 行動端滾動選單導航
+            const activeTab = document.getElementById(`tab-${currentStep}`);
+            if (activeTab) {
+                activeTab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            }
+
+            // 更新手機端底部列印與指示按鈕
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const pageIndicator = document.getElementById('mobilePageIndicator');
+
+            prevBtn.disabled = currentStep === 0;
+            if (currentStep === 6) {
+                nextBtn.innerHTML = `儲存 & 匯出 <i data-lucide="save" class="w-4 h-4"></i>`;
+                nextBtn.onclick = function() { saveActiveRecordToDatabase(); };
+            } else {
+                nextBtn.innerHTML = `下一步 <i data-lucide="chevron-right" class="w-4 h-4"></i>`;
+                nextBtn.onclick = function() { navigateStep(1); };
+            }
+
+            const stepNames = ["歷史查詢", "基本資料", "品質保證", "交期服務", "技術製程", "環安衛社會", "評估總結"];
+            pageIndicator.innerText = `${stepNames[currentStep]} (${currentStep + 1}/7)`;
+
+            // 行動進度條
+            const progressPct = ((currentStep + 1) / 7) * 100;
+            document.getElementById('progressBar').style.width = `${progressPct}%`;
+
+            lucide.createIcons();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /* 4. 本地草稿暫存 (Auto Draft) 機制 */
+        function saveCurrentDraft() {
+            const draft = getFormData();
+            localStorage.setItem('audit_form_active_draft', JSON.stringify(draft));
+        }
+
+        function loadCurrentDraft() {
+            const savedRaw = localStorage.getItem('audit_form_active_draft');
+            if (!savedRaw) {
+                resetFormFields();
+                return;
+            }
+            try {
+                const data = JSON.parse(savedRaw);
+                applyFormData(data);
+            } catch (err) {
+                console.error("載入本機草稿錯誤", err);
+            }
+        }
+
+        /* 取得目前填寫的所有資料結構 */
+        function getFormData() {
+            return {
+                id: activeRecordId,
+                basic: {
+                    supplierName: document.getElementById('supplierName').value,
+                    vatNumber: document.getElementById('vatNumber').value,
+                    contactPerson: document.getElementById('contactPerson').value,
+                    contactTitle: document.getElementById('contactTitle').value,
+                    contactPhone: document.getElementById('contactPhone').value,
+                    contactEmail: document.getElementById('contactEmail').value,
+                    companyAddress: document.getElementById('companyAddress').value,
+                    factoryAddress: document.getElementById('factoryAddress').value,
+                    mainProducts: document.getElementById('mainProducts').value,
+                    capital: document.getElementById('capital').value,
+                    auditDate: document.getElementById('auditDate').value,
+                    auditors: document.getElementById('auditors').value,
+                    certs: {
+                        iso9001: document.getElementById('cert-iso9001').checked,
+                        iso14001: document.getElementById('cert-iso14001').checked,
+                        iatf16949: document.getElementById('cert-iatf16949').checked,
+                        iso45001: document.getElementById('cert-iso45001').checked,
+                        other: document.getElementById('cert-other').checked,
+                        otherText: document.getElementById('cert-other-text').value
+                    }
+                },
+                scores: formScores,
+                bonus: document.getElementById('bonusScore').value,
+                carItems: document.getElementById('carItems').value,
+                signAuditors: document.getElementById('signAuditors').value,
+                signManagers: document.getElementById('signManagers').value,
+                updatedAt: new Date().toISOString()
+            };
+        }
+
+        /* 將資料套用回畫面欄位 */
+        function applyFormData(data) {
+            activeRecordId = data.id || null;
+
+            // 基本資料
+            document.getElementById('supplierName').value = data.basic?.supplierName || "";
+            document.getElementById('vatNumber').value = data.basic?.vatNumber || "";
+            document.getElementById('contactPerson').value = data.basic?.contactPerson || "";
+            document.getElementById('contactTitle').value = data.basic?.contactTitle || "";
+            document.getElementById('contactPhone').value = data.basic?.contactPhone || "";
+            document.getElementById('contactEmail').value = data.basic?.contactEmail || "";
+            document.getElementById('companyAddress').value = data.basic?.companyAddress || "";
+            document.getElementById('factoryAddress').value = data.basic?.factoryAddress || "";
+            document.getElementById('mainProducts').value = data.basic?.mainProducts || "";
+            document.getElementById('capital').value = data.basic?.capital || "";
+            document.getElementById('auditDate').value = data.basic?.auditDate || new Date().toISOString().split('T')[0];
+            document.getElementById('auditors').value = data.basic?.auditors || "";
+
+            // 認證還原
+            document.getElementById('cert-iso9001').checked = !!data.basic?.certs?.iso9001;
+            document.getElementById('cert-iso14001').checked = !!data.basic?.certs?.iso14001;
+            document.getElementById('cert-iatf16949').checked = !!data.basic?.certs?.iatf16949;
+            document.getElementById('cert-iso45001').checked = !!data.basic?.certs?.iso45001;
+            document.getElementById('cert-other').checked = !!data.basic?.certs?.other;
+            document.getElementById('cert-other-text').value = data.basic?.certs?.otherText || "";
+            toggleCertOtherText();
+
+            // 還原評分按鈕狀態
+            formScores = data.scores || {};
+            // 先清除所有現有按鈕的 active 狀態
+            document.querySelectorAll('[id^="btn-"]').forEach(btn => {
+                btn.classList.remove('bg-teal-600', 'text-white', 'border-teal-600');
+                btn.classList.add('border-slate-200', 'text-slate-500');
+            });
+            document.querySelectorAll('[id^="score-desc-"]').forEach(el => {
+                el.innerText = "尚未評估";
+                el.className = "text-[10px] text-slate-400 mt-1 mr-1";
+            });
+            document.querySelectorAll('[id^="remark-"]').forEach(input => {
+                input.value = "";
+            });
+
+            // 還原現有評分
+            Object.keys(formScores).forEach(itemId => {
+                const itemData = formScores[itemId];
+                if (itemData && itemData.score > 0) {
+                    setScore(itemId, itemData.score);
+                    const remarkInput = document.getElementById(`remark-${itemId}`);
+                    if (remarkInput) {
+                        remarkInput.value = itemData.remark || "";
+                    }
+                }
+            });
+
+            // 總結資訊還原
+            document.getElementById('bonusScore').value = data.bonus || 0;
+            updateBonusValue(data.bonus || 0);
+            document.getElementById('carItems').value = data.carItems || "";
+            document.getElementById('signAuditors').value = data.signAuditors || "";
+            document.getElementById('signManagers').value = data.signManagers || "";
+
+            calculateAllScores();
+        }
+
+        /* 清空表單所有欄位並生成新ID */
+        function resetFormFields() {
+            activeRecordId = null;
+            document.getElementById('supplierName').value = "";
+            document.getElementById('vatNumber').value = "";
+            document.getElementById('contactPerson').value = "";
+            document.getElementById('contactTitle').value = "";
+            document.getElementById('contactPhone').value = "";
+            document.getElementById('contactEmail').value = "";
+            document.getElementById('companyAddress').value = "";
+            document.getElementById('factoryAddress').value = "";
+            document.getElementById('mainProducts').value = "";
+            document.getElementById('capital').value = "";
+            document.getElementById('auditDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('auditors').value = "";
+
+            document.getElementById('cert-iso9001').checked = false;
+            document.getElementById('cert-iso14001').checked = false;
+            document.getElementById('cert-iatf16949').checked = false;
+            document.getElementById('cert-iso45001').checked = false;
+            document.getElementById('cert-other').checked = false;
+            document.getElementById('cert-other-text').value = "";
+            toggleCertOtherText();
+
+            formScores = {};
+            document.querySelectorAll('[id^="btn-"]').forEach(btn => {
+                btn.classList.remove('bg-teal-600', 'text-white', 'border-teal-600');
+                btn.classList.add('border-slate-200', 'text-slate-500');
+            });
+            document.querySelectorAll('[id^="score-desc-"]').forEach(el => {
+                el.innerText = "尚未評估";
+                el.className = "text-[10px] text-slate-400 mt-1 mr-1";
+            });
+            document.querySelectorAll('[id^="remark-"]').forEach(input => {
+                input.value = "";
+            });
+
+            document.getElementById('bonusScore').value = 0;
+            updateBonusValue(0);
+            document.getElementById('carItems').value = "";
+            document.getElementById('signAuditors').value = "";
+            document.getElementById('signManagers').value = "";
+
+            calculateAllScores();
+        }
+
+        /* 5. 歷史紀錄查詢/資料庫管理功能 (localStorage DB) */
+        function getHistoryRecords() {
+            const raw = localStorage.getItem('supplier_audit_records');
+            return raw ? JSON.parse(raw) : [];
+        }
+
+        function saveHistoryRecords(records) {
+            localStorage.setItem('supplier_audit_records', JSON.stringify(records));
+        }
+
+        /* 保存目前正在填寫的紀錄到資料庫 */
+        function saveActiveRecordToDatabase() {
+            const name = document.getElementById('supplierName').value.trim();
+            const contact = document.getElementById('contactPerson').value.trim();
+            const auditors = document.getElementById('auditors').value.trim();
+
+            if (!name || !contact || !auditors) {
+                showToast("⚠️ 請務必填寫供應商名稱、聯絡人與審核人員資訊！", "alert-triangle", "text-rose-500");
+                switchStep(1); // 切回到基本資料
+                return;
+            }
+
+            const currentData = getFormData();
+            let records = getHistoryRecords();
+
+            if (currentData.id) {
+                // 修改現有紀錄
+                const idx = records.findIndex(r => r.id === currentData.id);
+                if (idx !== -1) {
+                    records[idx] = currentData;
+                    showToast("💾 歷史紀錄更新成功！", "save", "text-emerald-500");
+                } else {
+                    records.push(currentData);
+                    showToast("💾 新紀錄儲存成功！", "check-circle", "text-emerald-500");
+                }
+            } else {
+                // 建立全新紀錄
+                currentData.id = "record_" + Date.now();
+                activeRecordId = currentData.id;
+                records.push(currentData);
+                showToast("💾 新紀錄儲存成功！", "check-circle", "text-emerald-500");
+            }
+
+            saveHistoryRecords(records);
+            saveCurrentDraft();
+            refreshHistoryRecordsList();
+            switchStep(0); // 導向歷史清單頁
+        }
+
+        /* 載入歷史紀錄並還原 */
+        function loadHistoryRecord(id) {
+            const records = getHistoryRecords();
+            const target = records.find(r => r.id === id);
+            if (target) {
+                applyFormData(target);
+                saveCurrentDraft();
+                showToast(`📅 已載入 "${target.basic.supplierName}" 的審核紀錄！`, "folder-open", "text-teal-400");
+                switchStep(1); // 導向基本資料頁開始檢視
+            }
+        }
+
+        /* 刪除歷史紀錄 */
+        function deleteHistoryRecord(id, name) {
+            openConfirmModal(
+                `確定刪除 "${name}" 嗎？`,
+                "此動作將會永久從本裝置中移除此筆供應商審核歷史紀錄，將無法復原。",
+                function() {
+                    let records = getHistoryRecords();
+                    records = records.filter(r => r.id !== id);
+                    saveHistoryRecords(records);
+
+                    if (activeRecordId === id) {
+                        resetFormFields();
+                        saveCurrentDraft();
+                    }
+
+                    refreshHistoryRecordsList();
+                    closeConfirmModal();
+                    showToast("🗑️ 紀錄已成功刪除！", "trash", "text-rose-500");
+                }
+            );
+        }
+
+        /* 新增全新評核按鈕事件 */
+        function createNewAudit() {
+            openConfirmModal(
+                "開立新審核表單",
+                "您是否要開立一份全新的供應商審核表？目前畫面上未儲存的草稿將會被覆蓋清除。",
+                function() {
+                    resetFormFields();
+                    saveCurrentDraft();
+                    closeConfirmModal();
+                    showToast("📝 已為您開啟全新空白表單", "plus", "text-teal-400");
+                    switchStep(1); // 跳轉到第一頁填寫
+                }
+            );
+        }
+
+        /* 渲染歷史列表 & 進行過濾 (查詢功能核心) */
+        function filterHistoryRecords() {
+            refreshHistoryRecordsList();
+        }
+
+        function refreshHistoryRecordsList() {
+            const records = getHistoryRecords();
+            const container = document.getElementById('historyListContainer');
+
+            // 取得過濾條件
+            const query = document.getElementById('searchQuery').value.toLowerCase().trim();
+            const gradeFilter = document.getElementById('filterGrade').value;
+            const startDate = document.getElementById('filterStartDate').value;
+            const endDate = document.getElementById('filterEndDate').value;
+
+            // 進行複合過濾
+            const filtered = records.filter(rec => {
+                // 1. 關鍵字過濾 (廠商名稱、稽核員)
+                const sName = rec.basic?.supplierName || "";
+                const aud = rec.basic?.auditors || "";
+                const matchKeyword = sName.toLowerCase().includes(query) || aud.toLowerCase().includes(query);
+
+                // 2. 等級過濾
+                let matchGrade = true;
+                if (gradeFilter) {
+                    // 計算總分判定等級
+                    const tScore = calculateTotalFromRecord(rec);
+                    const grade = getGradeString(tScore);
+                    matchGrade = (grade === gradeFilter);
+                }
+
+                // 3. 日期過濾
+                let matchDate = true;
+                const recDateStr = rec.basic?.auditDate || "";
+                if (startDate && recDateStr && recDateStr < startDate) matchDate = false;
+                if (endDate && recDateStr && recDateStr > endDate) matchDate = false;
+
+                return matchKeyword && matchGrade && matchDate;
+            });
+
+            // 排序：最新的日期排在最前面
+            filtered.sort((a, b) => {
+                const dateA = a.basic?.auditDate || "";
+                const dateB = b.basic?.auditDate || "";
+                return dateB.localeCompare(dateA);
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 text-slate-400 text-xs bg-slate-50 rounded-xl border border-dashed border-slate-150">
+                        <i data-lucide="search" class="w-8 h-8 mx-auto mb-2 opacity-35"></i>
+                        找不到符合搜尋條件的審核報告。
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            let html = "";
+            filtered.forEach(rec => {
+                const totalScore = calculateTotalFromRecord(rec);
+                const grade = getGradeString(totalScore);
+                const gradeColors = {
+                    "A 級": "bg-emerald-50 text-emerald-700 border-emerald-200",
+                    "B 級": "bg-blue-50 text-blue-700 border-blue-200",
+                    "C 級": "bg-amber-50 text-amber-700 border-amber-200",
+                    "D 級": "bg-rose-50 text-rose-700 border-rose-200"
+                };
+                const badgeColor = gradeColors[grade] || "bg-slate-50 text-slate-600 border-slate-200";
+
+                html += `
+                    <div class="p-4 bg-white border border-slate-150 rounded-xl hover:shadow-md transition-shadow flex flex-col sm:flex-row justify-between sm:items-center gap-3 relative">
+                        <div class="space-y-1">
+                            <div class="flex items-center space-x-2">
+                                <span class="text-xs px-2 py-0.5 font-bold rounded-md border ${badgeColor}">${grade} (${totalScore}分)</span>
+                                <h4 class="font-bold text-sm text-slate-800">${rec.basic?.supplierName || "未命名供應商"}</h4>
+                            </div>
+                            <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                                <span class="flex items-center gap-0.5"><i data-lucide="calendar" class="w-3.5 h-3.5"></i> ${rec.basic?.auditDate || "無日期"}</span>
+                                <span class="flex items-center gap-0.5"><i data-lucide="user" class="w-3.5 h-3.5"></i> 稽核：${rec.basic?.auditors || "無簽名"}</span>
+                                <span class="flex items-center gap-0.5"><i data-lucide="tag" class="w-3.5 h-3.5"></i> 統編：${rec.basic?.vatNumber || "無"}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-1 border-t sm:border-t-0 pt-2 sm:pt-0 justify-end">
+                            <button onclick="loadHistoryRecord('${rec.id}')" class="px-2.5 py-1.5 rounded-lg bg-teal-50 text-teal-700 hover:bg-teal-100 text-xs font-bold transition-all flex items-center gap-1">
+                                <i data-lucide="folder-open" class="w-3.5 h-3.5"></i> 載入
+                            </button>
+                            <button onclick="exportSingleRecordToXLS('${rec.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold transition-all flex items-center gap-1">
+                                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> 導出
+                            </button>
+                            <button onclick="deleteHistoryRecord('${rec.id}', '${rec.basic?.supplierName}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition-all">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+            lucide.createIcons();
+        }
+
+        /* 輔助：計算單筆紀錄總分（不影響現有畫面狀態） */
+        function calculateTotalFromRecord(rec) {
+            let sumA = 0, countA = 0;
+            let sumB = 0, countB = 0;
+            let sumC = 0, countC = 0;
+            let sumD = 0, countD = 0;
+
+            const scores = rec.scores || {};
+
+            auditFormDefinition.A.items.forEach(item => {
+                const s = scores[item.id]?.score || 0;
+                if (s > 0) { sumA += s; countA++; }
+            });
+            const partA = countA > 0 ? (sumA / countA) * 5 : 0;
+
+            auditFormDefinition.B.items.forEach(item => {
+                const s = scores[item.id]?.score || 0;
+                if (s > 0) { sumB += s; countB++; }
+            });
+            const partB = countB > 0 ? (sumB / countB) * 4 : 0;
+
+            auditFormDefinition.C.items.forEach(item => {
+                const s = scores[item.id]?.score || 0;
+                if (s > 0) { sumC += s; countC++; }
+            });
+            const partC = countC > 0 ? (sumC / countC) * 4 : 0;
+
+            auditFormDefinition.D.items.forEach(item => {
+                const s = scores[item.id]?.score || 0;
+                if (s > 0) { sumD += s; countD++; }
+            });
+            const partD = countD > 0 ? (sumD / countD) * 3 : 0;
+
+            const bonus = parseFloat(rec.bonus) || 0;
+            return Math.round((partA + partB + partC + partD + bonus) * 10) / 10;
+        }
+
+        /* 輔助：取得總分對應等級 */
+        function getGradeString(totalScore) {
+            if (totalScore >= 90) return "A 級";
+            if (totalScore >= 80) return "B 級";
+            if (totalScore >= 70) return "C 級";
+            return "D 級";
+        }
+
+        /* 6. 匯出 Excel (XLS) 精美核心引擎 */
+        function exportActiveToXLS() {
+            const data = getFormData();
+            generateExcelFile(data);
+        }
+
+        function exportSingleRecordToXLS(id) {
+            const records = getHistoryRecords();
+            const target = records.find(r => r.id === id);
+            if (target) {
+                generateExcelFile(target);
+            } else {
+                showToast("⚠️ 找不到該筆紀錄，無法導出", "alert-circle", "text-rose-500");
+            }
+        }
+
+        function generateExcelFile(data) {
+            const supplier = data.basic?.supplierName || "未命名供應商";
+            const date = data.basic?.auditDate || "";
+            const vat = data.basic?.vatNumber || "";
+            const contact = data.basic?.contactPerson || "";
+            const title = data.basic?.contactTitle || "";
+            const phone = data.basic?.contactPhone || "";
+            const email = data.basic?.contactEmail || "";
+            const companyAddr = data.basic?.companyAddress || "";
+            const factoryAddr = data.basic?.factoryAddress || "";
+            const products = data.basic?.mainProducts || "";
+            const cap = data.basic?.capital || "";
+            const auditors = data.basic?.auditors || "";
+
+            const certs = [];
+            if (data.basic?.certs?.iso9001) certs.push("ISO 9001");
+            if (data.basic?.certs?.iso14001) certs.push("ISO 14001");
+            if (data.basic?.certs?.iatf16949) certs.push("IATF 16949");
+            if (data.basic?.certs?.iso45001) certs.push("ISO 45001");
+            if (data.basic?.certs?.other && data.basic?.certs?.otherText) certs.push(data.basic?.certs?.otherText);
+            const certString = certs.join(" / ") || "無";
+
+            const scores = data.scores || {};
+            const totalScore = calculateTotalFromRecord(data);
+            const grade = getGradeString(totalScore);
+
+            // 建立一筆 Excel/HTML 混排結構，確保 Excel 開啟時排版與 供應商審核表.xls 一致
+            let html = `
+            <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+            <head>
+                <meta charset="UTF-8">
+                <style>
+                    td { mso-number-format:"\\@"; border: 0.5pt solid #ddd; padding: 6px; font-family: 'Segoe UI', Arial, sans-serif; font-size: 10pt; }
+                    .header { background-color: #2b579a; color: white; font-weight: bold; font-size: 14pt; text-align: center; height: 40px; }
+                    .section-title { background-color: #e2e8f0; font-weight: bold; font-size: 11pt; color: #1e293b; }
+                    .label { background-color: #f8fafc; font-weight: bold; text-align: right; width: 120px; }
+                    .subtotal-row { background-color: #f1f5f9; font-weight: bold; }
+                    .grade-A { background-color: #d1fae5; color: #065f46; font-weight: bold; text-align: center; }
+                    .grade-B { background-color: #dbeafe; color: #1e40af; font-weight: bold; text-align: center; }
+                    .grade-C { background-color: #fef3c7; color: #92400e; font-weight: bold; text-align: center; }
+                    .grade-D { background-color: #fee2e2; color: #991b1b; font-weight: bold; text-align: center; }
+                </style>
+            </head>
+            <body>
+                <table>
+                    <!-- 標題欄 -->
+                    <tr>
+                        <td colspan="5" class="header">供應商審核評分報告 (手機行動導出)</td>
+                    </tr>
+                    
+                    <!-- 基本資料區 -->
+                    <tr>
+                        <td colspan="5" class="section-title">一、供應商基本資料</td>
+                    </tr>
+                    <tr>
+                        <td class="label">供應商名稱:</td><td colspan="2">${supplier}</td>
+                        <td class="label">主要聯絡人:</td><td>${contact}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">統一編號:</td><td colspan="2">${vat}</td>
+                        <td class="label">聯絡人職稱:</td><td>${title}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">公司地址:</td><td colspan="2">${companyAddr}</td>
+                        <td class="label">聯絡電話:</td><td>${phone}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">工廠地址:</td><td colspan="2">${factoryAddr}</td>
+                        <td class="label">電子信箱:</td><td>${email}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">主要產品:</td><td colspan="2">${products}</td>
+                        <td class="label">審核日期:</td><td>${date}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">資本額 (萬元):</td><td colspan="2">${cap}</td>
+                        <td class="label">審核小組:</td><td>${auditors}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">體系認證狀況:</td><td colspan="4">${certString}</td>
+                    </tr>
+
+                    <!-- 評鑑項目區 -->
+                    <tr>
+                        <td colspan="5" class="section-title">二、評鑑詳細內容</td>
+                    </tr>
+                    <tr style="background-color: #f1f5f9; font-weight: bold;">
+                        <td>編號</td><td>評鑑指標</td><td colspan="2">重點與佐證</td><td>得分</td>
+                    </tr>
+            `;
+
+            const steps = ["A", "B", "C", "D"];
+            steps.forEach(stepKey => {
+                const sec = auditFormDefinition[stepKey];
+                html += `
+                    <tr style="background-color: #f8fafc; font-weight: bold;">
+                        <td colspan="5">【 ${stepKey}. ${sec.title} 】 (權重 ${Math.round(sec.weight * 100)}%)</td>
+                    </tr>
+                `;
+                sec.items.forEach(item => {
+                    const sVal = scores[item.id]?.score || "尚未評鑑";
+                    const sRemark = scores[item.id]?.remark || "";
+                    html += `
+                        <tr>
+                            <td style="text-align: center;">${item.id}</td>
+                            <td><b>${item.text}</b></td>
+                            <td colspan="2">${item.focus}<br><span style="color:#64748b; font-size:9pt;">備註: ${sRemark}</span></td>
+                            <td style="text-align: center; font-weight: bold;">${sVal}</td>
+                        </tr>
+                    `;
+                });
+            });
+
+            // 總評分數與結論
+            let gradeClass = "grade-A";
+            if (grade === "B 級") gradeClass = "grade-B";
+            if (grade === "C 級") gradeClass = "grade-C";
+            if (grade === "D 級") gradeClass = "grade-D";
+
+            html += `
+                    <tr>
+                        <td colspan="5" class="section-title">三、評估總結判定</td>
+                    </tr>
+                    <tr class="subtotal-row">
+                        <td colspan="4">A. 品質保證能力 (配分25分)</td>
+                        <td style="text-align:center;">${(calculateTotalFromRecord(data) - parseFloat(data.bonus || 0)).toFixed(1)} / 100</td>
+                    </tr>
+                    <tr class="subtotal-row">
+                        <td colspan="4">特別加分項 (最大10分)</td>
+                        <td style="text-align:center;">${data.bonus || 0}</td>
+                    </tr>
+                    <tr style="background-color:#e2e8f0; font-weight:bold; font-size:11pt;">
+                        <td colspan="3">最終審查得分:</td>
+                        <td style="text-align:center; font-size:14pt; color:#4f46e5;">${totalScore} / 100</td>
+                        <td class="${gradeClass}" style="font-size:12pt;">${grade}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="5" class="section-title">四、主要缺失與改善要求 (CAR)</td>
+                    </tr>
+                    <tr>
+                        <td colspan="5" style="height:80px; vertical-align: top;">${data.carItems?.replace(/\n/g, '<br>') || "無明顯缺失。"}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">審核小組簽章:</td><td colspan="2">${data.signAuditors || ""}</td>
+                        <td class="label">權責主管核決:</td><td>${data.signManagers || ""}</td>
+                    </tr>
+                </table>
+            </body>
+            </html>
+            `;
+
+            // 執行匯出 (強制符合用戶需求的「供應商審核表.xls」檔名)
+            const blob = new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = "供應商審核表.xls"; // 完全對齊檔名
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("📥 已成功將報表導出為 供應商審核表.xls！", "file-spreadsheet", "text-emerald-400");
+        }
+
+        /* 7. 自訂 Confirmation Modal 取代 Alert 避免 iframe 安全性阻斷 */
+        let confirmActionCallback = null;
+
+        function openConfirmModal(title, description, onConfirm) {
+            document.getElementById('modalTitle').innerText = title;
+            document.getElementById('modalDescription').innerText = description;
+            
+            const modal = document.getElementById('confirmModal');
+            const card = document.getElementById('modalCard');
+            
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.classList.add('opacity-100');
+            card.classList.remove('scale-95');
+            card.classList.add('scale-100');
+
+            confirmActionCallback = onConfirm;
+            document.getElementById('modalConfirmBtn').onclick = onConfirm;
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirmModal');
+            const card = document.getElementById('modalCard');
+            
+            modal.classList.remove('opacity-100');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            card.classList.remove('scale-100');
+            card.classList.add('scale-95');
+        }
+
+        function openResetModal() {
+            openConfirmModal(
+                "確認重置本表單",
+                "您確定要重置目前畫面上填寫的所有欄位嗎？此動作將清空當前的草稿。",
+                function() {
+                    resetFormFields();
+                    saveCurrentDraft();
+                    closeConfirmModal();
+                    showToast("🧹 已還原至空白狀態", "rotate-ccw", "text-slate-400");
+                }
+            );
+        }
+
+        /* 手勢切換 & 手機體驗 */
+        function setupTouchGestures() {
+            let touchStartX = 0;
+            let touchEndX = 0;
+            
+            document.addEventListener('touchstart', e => {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'CANVAS' || e.target.closest('button')) return;
+                touchStartX = e.changedTouches[0].screenX;
+            }, false);
+
+            document.addEventListener('touchend', e => {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'CANVAS' || e.target.closest('button')) return;
+                touchEndX = e.changedTouches[0].screenX;
+                handleSwipeGesture();
+            }, false);
+
+            function handleSwipeGesture() {
+                const threshold = 100;
+                if (touchStartX - touchEndX > threshold) {
+                    navigateStep(1); // 向左滑 => 下一步
+                } else if (touchEndX - touchStartX > threshold) {
+                    navigateStep(-1); // 向右滑 => 上一步
+                }
+            }
+        }
+
+        /* 智慧 Toast 提醒 */
+        function showToast(message, iconName, iconColor = "text-teal-400") {
+            const toast = document.getElementById('toast');
+            const iconEl = document.getElementById('toastIcon');
+            const msgEl = document.getElementById('toastMessage');
+
+            iconEl.innerHTML = `<i data-lucide="${iconName}" class="w-5 h-5 ${iconColor}"></i>`;
+            msgEl.innerText = message;
+            lucide.createIcons();
+
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
